@@ -59,3 +59,11 @@ variable "shortcut_target_path" {
     type = string
     description = "Path of the target item for the shortcut"
 }
+
+variable "workspace_access_control" {
+  description = "Map of users and their roles for each layer"
+  type = map(list(object({
+    group_name = string
+    role       = string
+  })))
+}

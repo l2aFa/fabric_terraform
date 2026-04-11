@@ -1,14 +1,34 @@
 # tf_sample_cases/02_distributed_ftw/main.tf
 
-module "warehouse_creation" {
+# VARIABLES
+locals {
+  group_assignments = flatten([
+    for layer, configs in var.workspace_access_control : [
+      for config in configs : {
+        layer    = layer
+        group_id = data.azuread_group.groups[config.group_name].object_id
+        role     = config.role
+      }
+    ]
+  ])
+}
+
+# DEPENDENCIES
+data "azuread_group" "groups" {
+  for_each     = toset(distinct([for g in flatten(values(var.workspace_access_control)) : g.group_name]))
+  display_name = each.value
+}
+
+# MODULES
+module "warehouse" {
   source = "../../tf_modules/fabric_warehouse"
 
-  workspace_id   = module.workspace_creation["gold"].workspace_id
+  workspace_id   = module.workspace["gold"].workspace_id
   warehouse_name = var.warehouse_name
   description    = var.warehouse_desc
 }
 
-module "workspace_creation" {
+module "workspace" {
   # We tell Terraform where the recipe is (relative path to the current .tf file)
   source = "../../tf_modules/fabric_workspace"
 
@@ -19,27 +39,59 @@ module "workspace_creation" {
   capacity_id    = var.capacity_id
 }
 
-module "shorcut_creation" {
+module "shortcut" {
   source = "../../tf_modules/fabric_shortcut"
 
-  # Shortcut name will act as the schema for the shorcut
+  # Shortcut name will act as the schema for the shortcut
   shortcut_name = var.shortcut_name
-  workspace_id  = module.workspace_creation[var.shortcut_workspace].workspace_id
-  item_id       = module.lakehouse_creation[var.shortcut_workspace].lakehouse_id
+  workspace_id  = module.workspace[var.shortcut_workspace].workspace_id
+  item_id       = module.lakehouse[var.shortcut_workspace].lakehouse_id
   path          = var.shortcut_path
 
-  target_workspace_id = module.workspace_creation[var.shortcut_target_workspace].workspace_id
-  target_item_id = module.lakehouse_creation[var.shortcut_target_workspace].lakehouse_id
+  target_workspace_id = module.workspace[var.shortcut_target_workspace].workspace_id
+  target_item_id = module.lakehouse[var.shortcut_target_workspace].lakehouse_id
   target_path    = var.shortcut_target_path
 }
 
-module "lakehouse_creation" {
+module "lakehouse" {
   source = "../../tf_modules/fabric_lakehouse"
 
   for_each = var.lakehouse_list
 
-  workspace_id    = module.workspace_creation[each.key].workspace_id
+  workspace_id    = module.workspace[each.key].workspace_id
   lakehouse_name  = each.value.artifact_name
   description     = each.value.artifact_desc
   schema_enabled  = each.value.schema_enabled
+}
+
+# RESOURCES
+resource "fabric_spark_custom_pool" "terraform_spark_pool" {
+  workspace_id = module.workspace[var.shortcut_workspace].workspace_id
+  name         = "Terraform Spark Pool"
+  node_family  = "MemoryOptimized"
+  node_size    = "Small"
+  type         = "Workspace"
+
+  auto_scale = {
+    enabled        = true
+    min_node_count = 1
+    max_node_count = 3
+  }
+
+  dynamic_executor_allocation = {
+    enabled       = true
+    min_executors = 1
+    max_executors = 2
+  }
+}
+
+resource "fabric_workspace_role_assignment" "group_access" {
+  for_each = { for a in local.group_assignments : "${a.layer}-${a.group_id}" => a }
+
+  workspace_id  = module.workspace[each.value.layer].workspace_id
+  principal     = {
+    id   = each.value.group_id
+    type = "Group"
+  }
+  role          = each.value.role
 }

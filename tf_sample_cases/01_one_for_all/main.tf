@@ -1,6 +1,6 @@
 # tf_sample_cases/01_one_for_all/main.tf
 
-module "workspace_creation" {
+module "workspace" {
   # We tell Terraform where the recipe is (relative path to the current .tf file)
   source = "../../tf_modules/fabric_workspace"
 
@@ -10,17 +10,12 @@ module "workspace_creation" {
   capacity_id    = var.capacity_id
 }
 
-module "lakehouse_creation" {
+module "lakehouse" {
   source = "../../tf_modules/fabric_lakehouse"
 
   for_each = var.lakehouse_list
 
-  workspace_id   = module.workspace_creation.workspace_id
+  workspace_id   = module.workspace.workspace_id
   lakehouse_name = each.value.artifact_name
   description    = each.value.artifact_desc
 }
-
-# # (Opcional) Imprimimos el ID en la terminal cuando termine
-# output "id_del_nuevo_workspace" {
-#   value = module.workspace_creation.workspace_id
-# }
