@@ -15,3 +15,9 @@ variable "workspace_id" {
   type        = string
   description = "Fabric workspace ID where the lakehouse will be created"
 }
+
+variable "schema_enabled" {
+  type        = bool
+  description = "Whether to enable schema management for the lakehouse"
+  default     = false
+}

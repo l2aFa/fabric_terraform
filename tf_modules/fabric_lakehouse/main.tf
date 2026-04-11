@@ -14,4 +14,8 @@ resource "fabric_lakehouse" "this" {
   workspace_id = var.workspace_id
   display_name = var.lakehouse_name
   description  = var.description
+
+  configuration = {
+    enable_schemas = var.schema_enabled
+  }
 }
