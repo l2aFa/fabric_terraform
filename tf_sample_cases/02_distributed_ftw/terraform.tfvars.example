@@ -1,0 +1,102 @@
+# Copy this file to terraform.tfvars and fill in your values:
+#   cp terraform.tfvars.example terraform.tfvars
+#
+# Feel free to adapt its structure to your needs.
+
+# ──────────────────────────────────────────────
+# Fabric capacity
+# ──────────────────────────────────────────────
+capacity_id = "<your-fabric-capacity-id>"
+
+# ──────────────────────────────────────────────
+# Warehouse configuration
+# ──────────────────────────────────────────────
+warehouse_name      = "terraform_wh_03_gold"
+warehouse_desc      = "Consumption layer: Dimensional models for Power BI"
+warehouse_workspace = "gold" # Must match a key in workspace_list
+
+# ──────────────────────────────────────────────
+# Shortcut configuration
+# ──────────────────────────────────────────────
+shortcut_name             = "silver"
+shortcut_workspace        = "gold"   # Must match a key in workspace_list
+shortcut_item             = "gold"   # Must match a key in lakehouse_list
+shortcut_path             = "Tables"
+shortcut_target_workspace = "silver" # Must match a key in workspace_list
+shortcut_target_item      = "silver" # Must match a key in lakehouse_list
+shortcut_target_path      = "Tables"
+
+# ──────────────────────────────────────────────
+# Spark pool configuration
+# ──────────────────────────────────────────────
+spark_pool_workspace = "silver" # Must match a key in workspace_list
+
+# ──────────────────────────────────────────────
+# Workspaces (one per medallion layer)
+# ──────────────────────────────────────────────
+workspace_list = {
+  "bronze" = {
+    workspace_name = "dist01-terraform-bronze"
+    workspace_desc = "Bronze layer: Raw data, unfiltered and untyped"
+  },
+  "silver" = {
+    workspace_name = "dist02-terraform-silver"
+    workspace_desc = "Silver layer: Cleaned, filtered, and typed data"
+  },
+  "gold" = {
+    workspace_name = "dist03-terraform-gold"
+    workspace_desc = "Gold layer: Curated, business-level data ready for reporting and analysis"
+  }
+}
+
+# ──────────────────────────────────────────────
+# Lakehouses (one per medallion layer)
+# Keys must match the keys in workspace_list
+# ──────────────────────────────────────────────
+lakehouse_list = {
+  "bronze" = {
+    artifact_name  = "terraform_lh_01_bronze"
+    artifact_desc  = "Ingestion layer: Raw data, unfiltered and untyped"
+    schema_enabled = false
+  },
+  "silver" = {
+    artifact_name  = "terraform_lh_02_silver"
+    artifact_desc  = "Enrichment layer: Cleaned, filtered, and typed data"
+    schema_enabled = false
+  },
+  "gold" = {
+    artifact_name  = "terraform_lh_03_gold"
+    artifact_desc  = "Bridge layer: Data ready for consumption by Power BI, but not yet modeled"
+    schema_enabled = true
+  }
+}
+
+# ──────────────────────────────────────────────
+# Workspace access control
+# Keys must match the keys in workspace_list.
+# group_name must correspond to an existing Azure AD group.
+# ──────────────────────────────────────────────
+workspace_access_control = {
+  "bronze" = [
+    {
+      group_name = "<your-admin-group-name>"
+      role       = "Admin"
+    }
+  ],
+  "silver" = [
+    {
+      group_name = "<your-admin-group-name>"
+      role       = "Admin"
+    }
+  ],
+  "gold" = [
+    {
+      group_name = "<your-viewer-group-name>"
+      role       = "Viewer"
+    },
+    {
+      group_name = "<your-admin-group-name>"
+      role       = "Admin"
+    }
+  ]
+}

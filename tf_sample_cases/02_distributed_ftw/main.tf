@@ -1,4 +1,4 @@
-# VARIABLES
+# COMPUTED VALUES
 locals {
   # Flattened list of group assignments for workspace access control role assignments.
   # Each assignment includes the layer, group object ID, and role.
@@ -48,8 +48,8 @@ module "shortcut" {
   path          = var.shortcut_path
 
   target_workspace_id = module.workspace[var.shortcut_target_workspace].workspace_id
-  target_item_id = module.lakehouse[var.shortcut_target_item].lakehouse_id
-  target_path    = var.shortcut_target_path
+  target_item_id      = module.lakehouse[var.shortcut_target_item].lakehouse_id
+  target_path         = var.shortcut_target_path
 }
 
 module "lakehouse" {
@@ -57,13 +57,14 @@ module "lakehouse" {
 
   for_each = var.lakehouse_list
 
-  workspace_id    = module.workspace[each.key].workspace_id
-  lakehouse_name  = each.value.artifact_name
-  description     = each.value.artifact_desc
-  schema_enabled  = each.value.schema_enabled
+  workspace_id   = module.workspace[each.key].workspace_id
+  lakehouse_name = each.value.artifact_name
+  description    = each.value.artifact_desc
+  schema_enabled = each.value.schema_enabled
 }
 
 # RESOURCES
+# Hardcoding values for demonstration purposes, but this could be parameterized as needed.
 resource "fabric_spark_custom_pool" "terraform_spark_pool" {
   workspace_id = module.workspace[var.spark_pool_workspace].workspace_id
   name         = "Terraform Spark Pool"
@@ -87,10 +88,10 @@ resource "fabric_spark_custom_pool" "terraform_spark_pool" {
 resource "fabric_workspace_role_assignment" "group_access" {
   for_each = { for a in local.group_assignments : "${a.layer}-${a.group_id}" => a }
 
-  workspace_id  = module.workspace[each.value.layer].workspace_id
-  principal     = {
+  workspace_id = module.workspace[each.value.layer].workspace_id
+  principal = {
     id   = each.value.group_id
     type = "Group"
   }
-  role          = each.value.role
+  role = each.value.role
 }

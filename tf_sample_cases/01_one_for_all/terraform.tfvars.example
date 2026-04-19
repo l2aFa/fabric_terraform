@@ -1,0 +1,23 @@
+# Copy this file to terraform.tfvars and fill in your values:
+#   cp terraform.tfvars.example terraform.tfvars
+#
+# Feel free to adapt its structure to your needs.
+
+workspace_name        = "my-terraform-demo"
+workspace_description = "Example workspace managed by Terraform"
+capacity_id           = "<your-fabric-capacity-id>"
+
+lakehouse_list = {
+  "bronze" = {
+    artifact_name = "lh_01_bronze"
+    artifact_desc = "Ingestion layer: Raw data"
+  },
+  "silver" = {
+    artifact_name = "lh_02_silver"
+    artifact_desc = "Enrichment layer: Cleaned data"
+  },
+  "gold" = {
+    artifact_name = "lh_03_gold"
+    artifact_desc = "Consumption layer: Business-ready data"
+  }
+}

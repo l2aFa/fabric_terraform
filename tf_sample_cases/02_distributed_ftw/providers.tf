@@ -13,6 +13,7 @@ terraform {
 }
 
 provider "azuread" {}
+# Enabled the preview mode for the fabric provider to access the fabric_shortcut resource, which is currently in preview.
 provider "fabric" {
   preview = true
 }
