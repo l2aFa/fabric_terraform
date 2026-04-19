@@ -1,5 +1,3 @@
-# tf_sample_cases/02_distributed_ftw/variables.tf
-
 variable "capacity_id" {
   description = "ID of the Fabric capacity where the workspace will be assigned"
   type        = string
@@ -8,7 +6,7 @@ variable "capacity_id" {
 variable "workspace_list" {
   description = "Map with the configuration of the workspaces to create"
   type = map(object({
-    workspace_name        = string
+    workspace_name = string
     workspace_desc = string
   }))
 }

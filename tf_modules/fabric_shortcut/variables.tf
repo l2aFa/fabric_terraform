@@ -1,5 +1,3 @@
-# tf_modules/fabric_shortcut/variables.tf
-
 variable "shortcut_name" { 
     type = string 
     description = "Name for the shortcut to be created"

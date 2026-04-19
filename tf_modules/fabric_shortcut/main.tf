@@ -1,17 +1,15 @@
-# Example of using the fabric_shortcut resource
-
 terraform {
     required_version = ">= 1.8, < 2.0"
     required_providers {
         fabric = {
             source  = "microsoft/fabric"
-            version = "1.9.1"
+            version = "~> 1.9"
         }
     }
 }
 
 provider "fabric" {
-  preview = true
+    preview = true
 }
 
 resource "fabric_shortcut" "onelake" {

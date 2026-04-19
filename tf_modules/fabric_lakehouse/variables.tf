@@ -1,5 +1,3 @@
-# tf_modules/fabric_lakehouse/variables.tf
-
 variable "lakehouse_name" {
   type        = string
   description = "Name for the lakehouse to be created"

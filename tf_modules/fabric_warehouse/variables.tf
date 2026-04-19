@@ -1,5 +1,3 @@
-# tf_modules/fabric_warehouse/variables.tf
-
 variable "warehouse_name" {
   type        = string
   description = "Name for the warehouse to be created"

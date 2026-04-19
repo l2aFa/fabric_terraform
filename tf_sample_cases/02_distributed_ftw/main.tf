@@ -1,5 +1,3 @@
-# tf_sample_cases/02_distributed_ftw/main.tf
-
 # VARIABLES
 locals {
   group_assignments = flatten([
@@ -29,7 +27,6 @@ module "warehouse" {
 }
 
 module "workspace" {
-  # We tell Terraform where the recipe is (relative path to the current .tf file)
   source = "../../tf_modules/fabric_workspace"
 
   for_each = var.workspace_list

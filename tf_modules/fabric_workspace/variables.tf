@@ -1,5 +1,3 @@
-# tf_modules/fabric_workspace/variables.tf
-
 variable "workspace_name" {
   type        = string
   description = "Name for the workspace to be created"
@@ -13,6 +11,6 @@ variable "description" {
 
 variable "capacity_id" {
   type        = string
-  description = "Fabric capacity ID where the workspace will be created. If not provided, it will be created in the default capacity."
+  description = "Fabric capacity ID to which the workspace will be assigned. If not provided, it will be assigned to the default capacity."
   default     = null # Null value means it is optional
 }

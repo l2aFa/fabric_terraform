@@ -1,5 +1,6 @@
 # Terraform
 .terraform/
+# Keep .terraform.lock.hcl under version control for reproducible provider resolution.
 *.tfstate
 *.tfstate.*
 crash.log
