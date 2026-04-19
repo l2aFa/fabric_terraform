@@ -1,5 +1,7 @@
 # VARIABLES
 locals {
+  # Flattened list of group assignments for workspace access control role assignments.
+  # Each assignment includes the layer, group object ID, and role.
   group_assignments = flatten([
     for layer, configs in var.workspace_access_control : [
       for config in configs : {
@@ -21,7 +23,7 @@ data "azuread_group" "groups" {
 module "warehouse" {
   source = "../../tf_modules/fabric_warehouse"
 
-  workspace_id   = module.workspace["gold"].workspace_id
+  workspace_id   = module.workspace[var.warehouse_workspace].workspace_id
   warehouse_name = var.warehouse_name
   description    = var.warehouse_desc
 }
@@ -42,11 +44,11 @@ module "shortcut" {
   # Shortcut name will act as the schema for the shortcut
   shortcut_name = var.shortcut_name
   workspace_id  = module.workspace[var.shortcut_workspace].workspace_id
-  item_id       = module.lakehouse[var.shortcut_workspace].lakehouse_id
+  item_id       = module.lakehouse[var.shortcut_item].lakehouse_id
   path          = var.shortcut_path
 
   target_workspace_id = module.workspace[var.shortcut_target_workspace].workspace_id
-  target_item_id = module.lakehouse[var.shortcut_target_workspace].lakehouse_id
+  target_item_id = module.lakehouse[var.shortcut_target_item].lakehouse_id
   target_path    = var.shortcut_target_path
 }
 
@@ -63,7 +65,7 @@ module "lakehouse" {
 
 # RESOURCES
 resource "fabric_spark_custom_pool" "terraform_spark_pool" {
-  workspace_id = module.workspace[var.shortcut_workspace].workspace_id
+  workspace_id = module.workspace[var.spark_pool_workspace].workspace_id
   name         = "Terraform Spark Pool"
   node_family  = "MemoryOptimized"
   node_size    = "Small"

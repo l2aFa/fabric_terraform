@@ -11,7 +11,6 @@ variable "workspace_list" {
   }))
 }
 
-# We declare our list of lakehouses as a map of objects, where the key is an arbitrary name and the value is an object with the variables we want to use for each lakehouse
 variable "lakehouse_list" {
   description = "Map with the configuration of the lakehouse artifacts to create"
   type = map(object({
@@ -32,6 +31,11 @@ variable "warehouse_desc" {
   
 }
 
+variable "warehouse_workspace" { 
+    type = string
+    description = "Key value of the workspace where the warehouse will be created, as defined in workspace_list variable"
+}
+
 variable "shortcut_name" {
   description = "Name of the shortcut to create in gold bridge lakehouse"
   type        = string
@@ -39,7 +43,12 @@ variable "shortcut_name" {
 
 variable "shortcut_workspace" { 
     type = string
-    description = "Key value of the workspace where the source item for the shortcut is located, as defined in lakehouse_list variable"
+    description = "Key value of the workspace where the source item for the shortcut is located, as defined in workspace_list variable"
+}
+
+variable "shortcut_item" { 
+    type = string
+    description = "Key value of the item to create the shortcut for, as defined in lakehouse_list variable"
 }
 
 variable "shortcut_path" { 
@@ -50,12 +59,17 @@ variable "shortcut_path" {
 
 variable "shortcut_target_workspace" { 
     type = string
-    description = "Key value of the workspace where the target item for the shortcut is located, as defined in lakehouse_list variable"
+    description = "Key value of the workspace where the target item for the shortcut is located, as defined in workspace_list variable"
 }
 
 variable "shortcut_target_path" { 
     type = string
     description = "Path of the target item for the shortcut"
+}
+
+variable "shortcut_target_item" { 
+    type = string
+    description = "Key value of the target item for the shortcut, as defined in lakehouse_list variable"
 }
 
 variable "workspace_access_control" {
@@ -64,4 +78,9 @@ variable "workspace_access_control" {
     group_name = string
     role       = string
   })))
+}
+
+variable "spark_pool_workspace" {
+  description = "Key value of the workspace where the Spark pool will be created, as defined in workspace_list variable"
+  type        = string
 }
