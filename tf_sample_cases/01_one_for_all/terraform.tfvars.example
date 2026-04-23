@@ -3,10 +3,20 @@
 #
 # Feel free to adapt its structure to your needs.
 
-workspace_name        = "my-terraform-demo"
-workspace_description = "Example workspace managed by Terraform"
-capacity_id           = "<your-fabric-capacity-id>"
+# ──────────────────────────────────────────────
+# Fabric capacity
+# ──────────────────────────────────────────────
+capacity_id = "<your-fabric-capacity-id>"
 
+# ──────────────────────────────────────────────
+# Workspace configuration
+# ──────────────────────────────────────────────
+workspace_name = "my-terraform-demo"
+workspace_desc = "Example workspace managed by Terraform"
+
+# ──────────────────────────────────────────────
+# Lakehouses (one per medallion layer)
+# ──────────────────────────────────────────────
 lakehouse_list = {
   "bronze" = {
     artifact_name = "lh_01_bronze"
