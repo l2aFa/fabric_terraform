@@ -3,7 +3,7 @@ variable "workspace_name" {
   type        = string
 }
 
-variable "workspace_description" {
+variable "workspace_desc" {
   description = "Description of the workspace to create"
   type        = string
 }

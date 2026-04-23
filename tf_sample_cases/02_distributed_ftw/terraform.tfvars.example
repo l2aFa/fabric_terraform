@@ -74,7 +74,7 @@ lakehouse_list = {
 # ──────────────────────────────────────────────
 # Workspace access control
 # Keys must match the keys in workspace_list.
-# group_name must correspond to an existing Azure AD group.
+# group_name must correspond to an existing Entra ID group.
 # ──────────────────────────────────────────────
 workspace_access_control = {
   "bronze" = [

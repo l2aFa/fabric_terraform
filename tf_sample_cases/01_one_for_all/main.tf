@@ -2,7 +2,7 @@ module "workspace" {
   source = "../../tf_modules/fabric_workspace"
 
   workspace_name = var.workspace_name
-  description    = var.workspace_description
+  description    = var.workspace_desc
   capacity_id    = var.capacity_id
 }
 
