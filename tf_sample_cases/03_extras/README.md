@@ -30,8 +30,8 @@ An `import` block needs an accompanying `resource` block — that is where Terra
 This path reads the real attributes from Fabric **without** mutating anything and hands you a ready-made `resource` block to curate before the first `apply`.
 
 ```bash
-# 1. Edit import_existing.tf and replace <workspace-id> in the `import` block
-#    with the real workspace ID. Make sure there is NO
+# 1. Edit import_existing.tf and replace the placeholder ID in the `import`
+#    block with the real workspace ID. Make sure there is NO
 #    `resource "fabric_workspace" "import_existing" { ... }` block yet —
 #    -generate-config-out only emits configuration for resources that are not
 #    already declared in code.
@@ -98,6 +98,8 @@ Because the two snippets are independent, you will typically exercise them separ
 cd tf_sample_cases/03_extras
 terraform init
 ```
+
+> ℹ️ **About the placeholder UUIDs (`00000000-0000-0000-0000-000000000000`).** Both [`import_existing.tf`](import_existing.tf) (workspace ID on the `import` block) and [`retrieve_data.tf`](retrieve_data.tf) (connection ID on `data "fabric_connection"`) ship with the all-zero UUID as a placeholder. The reason is that the `fabric` provider validates these `id` arguments against the UUID format **at config-parse time**, which runs **before** `-target` prunes the graph. A human-readable placeholder like `<workspace-id>` would therefore make every `terraform plan`/`apply` fail with `Invalid UUID String Value`, even when the targeted address has nothing to do with the offending block. The all-zero UUID is syntactically valid, so parsing succeeds; and as long as `-target` excludes the block, the provider never calls Fabric with it. Replace each placeholder with the real ID only when you actually want to exercise that specific block.
 
 ### Exercising the import snippet
 

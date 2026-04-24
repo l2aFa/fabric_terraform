@@ -13,8 +13,13 @@ data "fabric_connections" "service_connections" {}
 # Single service connection (workaround for the limitation above: querying by ID
 # bypasses the failing list decoder).
 # Reference: https://registry.terraform.io/providers/microsoft/fabric/latest/docs/data-sources/connection
+#
+# NOTE: the placeholder below is the all-zero UUID, used only to satisfy the
+# provider's UUID-format validator at config-parse time (which runs before
+# `-target` prunes the graph). Replace it with the real connection ID before
+# materializing this data source.
 data "fabric_connection" "single_service_connection" {
-  id = "<connection-id>" # Replace with the ID of the connection to inspect
+  id = "00000000-0000-0000-0000-000000000000" # Replace with the ID of the connection to inspect
 }
 
 # Tenant settings
