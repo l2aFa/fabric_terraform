@@ -1,22 +1,22 @@
 # Sample for adoption of an existing Fabric resource into Terraform state,
 # using the declarative `import` block (Terraform 1.5+) instead of the legacy
-# `terraform import` CLI command. Advantages: the intent lives in code (so it
-# is versionable and reviewable), it runs through the normal plan/apply cycle
-# (so `-target` is honored), and it supports `for_each` for bulk imports.
+# `terraform import` CLI command.
 #
-# See README.md for the step-by-step workflow.
+# The recommended workflow pairs this `import` block with
+# `terraform plan -generate-config-out=...` so the `resource` block is derived
+# from the live resource rather than hand-written with placeholders. See
+# README.md for the step-by-step instructions.
+#
+# IMPORTANT: do NOT add a `resource "fabric_workspace" "import_existing" { ... }`
+# block here before running `-generate-config-out` — it only emits configuration
+# for resources that are not already declared in code.
 #
 # References:
 #   - https://developer.hashicorp.com/terraform/language/import
 #   - https://registry.terraform.io/providers/microsoft/fabric/latest/docs/resources/workspace#required
-#
-# NOTE: Not all Fabric resources support import. For example, fabric_connection
-# does not in provider v1.9; fall back to data sources (retrieve_data.tf).
+
+# See README.md for the full workflow (edit ID → generate config → curate → apply).
 import {
   to = fabric_workspace.import_existing
-  id = "<workspace-id>" # Replace with actual workspace ID before apply
-}
-
-resource "fabric_workspace" "import_existing" {
-  display_name = "placeholder" # Replace with actual value after import
+  id = "<workspace-id>" # Replace with the real workspace ID before running plan
 }
