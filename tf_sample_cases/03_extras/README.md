@@ -21,25 +21,52 @@ The snippet in [`import_existing.tf`](import_existing.tf) uses the **declarative
 - It is executed as part of the normal `plan`/`apply` cycle, which means **`-target` is honored** (useful here to avoid refreshing the data sources in [`retrieve_data.tf`](retrieve_data.tf)).
 - It supports `for_each` for **bulk imports**.
 
-The block has two pieces: an `import { ... }` that tells Terraform "bind this ID to that address", and a regular `resource` block with placeholder attributes that will be reconciled on the first apply. Workflow:
+An `import` block needs an accompanying `resource` block — that is where Terraform writes (and later reconciles) the adopted resource's state. There are two ways to provide it: either **you write it by hand** with the attributes you want to manage, or you **let Terraform generate it from the live resource** with `-generate-config-out`. This sample ships only the `import` block on purpose, to steer you toward the second option.
+
+> ⚠️ **Why the `resource` block is NOT in the sample.** The `import` + hand-written `resource` pattern is convenient but risky: during the first `apply`, Terraform reconciles the live resource against whatever you wrote, so any attribute left as a placeholder (e.g. `display_name = "placeholder"`) gets **pushed to Fabric and overwrites the real value**. The workflow below avoids that by generating the `resource` block from the live attributes first.
+
+### Recommended workflow (`plan -generate-config-out`)
+
+This path reads the real attributes from Fabric **without** mutating anything and hands you a ready-made `resource` block to curate before the first `apply`.
 
 ```bash
-# 1. Edit import_existing.tf and replace <workspace-id> with the real ID.
+# 1. Edit import_existing.tf and replace <workspace-id> in the `import` block
+#    with the real workspace ID. Make sure there is NO
+#    `resource "fabric_workspace" "import_existing" { ... }` block yet —
+#    -generate-config-out only emits configuration for resources that are not
+#    already declared in code.
 
-# 2. Plan and apply, scoped to the workspace only (skips the data sources
-#    in retrieve_data.tf, which would otherwise be refreshed).
+# 2. Ask Terraform to generate the real configuration from the live resource.
+#    This only runs a plan; nothing is written to state or to Fabric.
+terraform plan "-generate-config-out=generated.tf" -target="fabric_workspace.import_existing"
+
+# 3. Review generated.tf. Move the attributes you want to manage into
+#    import_existing.tf (as a new `resource "fabric_workspace" "import_existing"`
+#    block), adjust any values you actually want to change, then delete
+#    generated.tf.
+
+# 4. Plan again and confirm the diff is either empty or limited to changes you
+#    explicitly want. Only then apply.
 terraform plan  -target="fabric_workspace.import_existing"
 terraform apply -target="fabric_workspace.import_existing"
 
-# 3. Inspect the attributes now stored in state and copy them into
-#    import_existing.tf, so the next plan reports "no changes".
-terraform state show fabric_workspace.import_existing
-
-# 4. (Optional) remove the import block. It becomes a no-op after the first
+# 5. (Optional) remove the `import` block. It becomes a no-op after the first
 #    successful apply, but dropping it keeps the configuration clean.
 ```
 
-This pattern is also handy as a **diagnostic tool**: importing a resource is a quick way to discover the real shape of attributes that the provider documentation does not always describe in full detail (especially for nested blocks).
+> ℹ️ You cannot skip `apply` and rely on `terraform state show` alone: the resource only lands in state after a successful apply. `-generate-config-out` is the supported way to discover the real attributes without applying first.
+
+### Alternative: hand-written `resource` block (advanced)
+
+If you already know exactly which attributes you want to manage and what values they should hold (e.g. you are scripting a bulk import with `for_each`), you can skip the generation step and write the `resource` block yourself. In that case:
+
+1. Add a `resource "fabric_workspace" "import_existing" { ... }` block to [`import_existing.tf`](import_existing.tf) next to the `import` block, filled in with the **real values** you want the workspace to have — not placeholders.
+2. Run `terraform plan -target="fabric_workspace.import_existing"` and **read it carefully**. The plan should either show just `1 to import, 0 to change` or only `~ update` lines you explicitly want to push. If it shows attributes being cleared to `null` or rewritten to a placeholder, stop and fix the `resource` block before applying.
+3. `terraform apply -target="fabric_workspace.import_existing"`.
+
+This pattern works too, but it can silently rewrite your live resource if you forget to update an attribute — always prefer the `-generate-config-out` flow above for ad-hoc imports.
+
+This pattern is also handy as a **diagnostic tool**: generating config for (or importing) a resource is a quick way to discover the real shape of attributes that the provider documentation does not always describe in full detail (especially for nested blocks).
 
 > 💡 The legacy imperative form `terraform import <address> <id>` still works, but it mutates the state outside the code, does not accept `-target`, and forces a full refresh of every data source in the configuration (which is precisely what would fail here against the `fabric_connections` data source — see the caveat in section 2).
 
@@ -75,14 +102,24 @@ terraform init
 ### Exercising the import snippet
 
 ```bash
-# Edit import_existing.tf and set the real workspace ID in the `import` block,
-# then apply scoped to the workspace resource.
+# 1. Edit import_existing.tf and set the real workspace ID in the `import`
+#    block. Do NOT add a `resource` block yet.
+
+# 2. Let Terraform generate the real configuration from the live workspace
+#    (no apply, no state changes):
+terraform plan "-generate-config-out=generated.tf" -target="fabric_workspace.import_existing"
+
+# 3. Review generated.tf, copy the attributes you want to manage into a new
+#    `resource "fabric_workspace" "import_existing"` block in import_existing.tf,
+#    delete generated.tf, and only then apply.
 terraform plan  -target="fabric_workspace.import_existing"
 terraform apply -target="fabric_workspace.import_existing"
 
-# Inspect the attributes now stored in state and copy them into import_existing.tf
+# 4. Inspect the attributes now stored in state (useful to double-check the import).
 terraform state show fabric_workspace.import_existing
 ```
+
+> ⚠️ Always read the plan before typing `yes`. If you hand-write the `resource` block instead of generating it, any attribute you leave as a placeholder will be pushed to Fabric on the first `apply` and **overwrite the real value**. See the "Alternative" subsection above for the caveats of the hand-written path.
 
 > 💡 Scoping the apply with `-target` is what lets you exercise the import without refreshing the data sources in `retrieve_data.tf`. Terraform only evaluates nodes reachable from the targeted address, so unrelated data sources are pruned from the graph.
 

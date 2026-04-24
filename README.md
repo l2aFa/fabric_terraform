@@ -41,7 +41,7 @@ Across the cases and modules you will find:
 - Two contrasting Fabric layouts: a **monolithic** workspace and a **distributed medallion** architecture.
 - Samples that combine the `microsoft/fabric` and `hashicorp/azuread` providers to drive **workspace role assignments** from Entra ID groups.
 - A worked example of **OneLake shortcuts** across workspaces, including the preview-feature handling and the schema-enabled lakehouse behavior.
-- Snippets for **adopting existing Fabric resources** into Terraform state via `terraform import`, and for **reading existing resources** through data sources (auditing connections, tenant settings, …).
+- Snippets for **adopting existing Fabric resources** into Terraform state via the declarative `import` block (with `plan -generate-config-out` to discover the real attributes safely), and for **reading existing resources** through data sources (auditing connections, tenant settings, …).
 - Idiomatic Terraform patterns sprinkled throughout the samples: `for_each`, `flatten`, `check` blocks, input validation, locals.
 
 ## Repository structure
@@ -127,7 +127,7 @@ terraform destroy
 |------|---------|------------|
 | [`01_one_for_all`](tf_sample_cases/01_one_for_all) | **Monolithic** | Single workspace hosting all lakehouses. No access control. Minimal surface to understand the basics of `for_each` and module composition. |
 | [`02_distributed_ftw`](tf_sample_cases/02_distributed_ftw) | **Distributed medallion** | One workspace per medallion layer (bronze / silver / gold), one lakehouse per layer, an additional warehouse on `gold`, a OneLake **shortcut** between silver and gold, a Spark custom pool, and **workspace role assignments** driven by Entra ID groups (via the `azuread` provider). Includes input `check` blocks for fail-fast validation. |
-| [`03_extras`](tf_sample_cases/03_extras) | **Patterns & snippets** | Two independent examples: importing existing Fabric resources into Terraform state (`terraform import`), and reading existing resources via **data sources** (e.g. `fabric_connections`, `fabric_tenant_settings`) for auditing or chaining purposes. |
+| [`03_extras`](tf_sample_cases/03_extras) | **Patterns & snippets** | Two independent examples: adopting existing Fabric resources into Terraform state via the declarative `import` block (paired with `plan -generate-config-out` so the `resource` block is generated from the live attributes, not hand-written with placeholders), and reading existing resources via **data sources** (e.g. `fabric_connections`, `fabric_tenant_settings`) for auditing or chaining purposes. |
 
 ### Architecture at a glance
 
@@ -178,7 +178,7 @@ In this repository, lockfiles are committed for executable roots under `tf_sampl
 
 - **No remote backend.** State is kept locally to keep the samples self-contained. For any real environment you should configure a remote backend (Azure Storage, Terraform Cloud, etc.) with state locking.
 - **Preview resources.** `fabric_shortcut` and some data sources require `preview = true` on the `fabric` provider. The preview surface may change between provider versions.
-- **Import support is uneven.** Not every Fabric resource supports `terraform import` (for example, `fabric_connection` does not in provider `1.9`). Use data sources when import is not available — see [`03_extras`](tf_sample_cases/03_extras).
+- **Import support is uneven.** Not every Fabric resource supports import (for example, `fabric_connection` does not in provider `1.9`), regardless of whether you use the declarative `import` block or the legacy `terraform import` CLI. Use data sources when import is not available — see [`03_extras`](tf_sample_cases/03_extras).
 - **`fabric_connections` data source is partial.** It only decodes connections with `connectivity_type` `ShareableCloud` or `VirtualNetworkGateway`; if the tenant contains any other kind (`PersonalCloud`, `OnPremisesGateway`, `OnPremisesGatewayPersonal`, `Automatic`, …) the read fails with `unsupported connection classification type`. There is no filter argument, so fall back to the singular `fabric_connection` data source by ID. See the note in [`03_extras`](tf_sample_cases/03_extras).
 - **Hardcoded demonstration values.** A few attributes (e.g. the Spark custom pool sizing in case 02) are hardcoded for didactic clarity rather than parameterized.
 - **Trial capacity.** The provider documentation states that trial capacities are not supported. In practice, you can still reference an existing trial capacity ID when assigning a workspace; only provisioning new resources against it is rejected.
