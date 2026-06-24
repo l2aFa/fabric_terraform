@@ -19,9 +19,25 @@
 # References:
 #   - https://developer.hashicorp.com/terraform/language/import
 #   - https://registry.terraform.io/providers/microsoft/fabric/latest/docs/resources/workspace#required
+#   - https://registry.terraform.io/providers/microsoft/fabric/latest/docs/resources/connection#nestedatt--credential_details
 
 # See README.md for the full workflow (edit ID → generate config → curate → apply).
 import {
   to = fabric_workspace.import_existing
   id = "00000000-0000-0000-0000-000000000000" # Replace with the real workspace ID before running plan
+}
+
+# Importing a connection IS supported as of provider 1.11.0 (it was unreliable on
+# 1.9.1; see provider issue #729). Two caveats still apply, both covered in README.md:
+#   1. connectivity_type must be `ShareableCloud` or `VirtualNetworkGateway`, otherwise
+#      the read fails with "unsupported connection classification type".
+#   2. The connection's credential_type must be one of the values the managed resource
+#      accepts (Anonymous, Basic, Key, KeyPair, ServicePrincipal, SharedAccessSignature,
+#      Windows, WindowsWithoutImpersonation, WorkspaceIdentity). OAuth2 connections are
+#      read-only (use the data source) and cannot be imported/managed. Because credentials
+#      are write-only, generated config also leaves required fields like
+#      connection_details.creation_method blank — fill them in before the first apply.
+import {
+  to = fabric_connection.import_existing
+  id = "00000000-0000-0000-0000-000000000000" # Replace with the real connection ID before running plan
 }
