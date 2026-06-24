@@ -23,6 +23,8 @@ The snippet in [`import_existing.tf`](import_existing.tf) uses the **declarative
 
 An `import` block needs an accompanying `resource` block — that is where Terraform writes (and later reconciles) the adopted resource's state. There are two ways to provide it: either **you write it by hand** with the attributes you want to manage, or you **let Terraform generate it from the live resource** with `-generate-config-out`. This sample ships only the `import` block on purpose, to steer you toward the second option.
 
+[`import_existing.tf`](import_existing.tf) ships two `import` blocks: a `fabric_workspace` (used as the worked example throughout this section) and a `fabric_connection` (supported as of provider `1.11.0`, with the connectivity- and credential-type constraints described in the [Caveats](#caveats) below).
+
 > ⚠️ **Why the `resource` block is NOT in the sample.** The `import` + hand-written `resource` pattern is convenient but risky: during the first `apply`, Terraform reconciles the live resource against whatever you wrote, so any attribute left as a placeholder (e.g. `display_name = "placeholder"`) gets **pushed to Fabric and overwrites the real value**. The workflow below avoids that by generating the `resource` block from the live attributes first.
 
 ### Recommended workflow (`plan -generate-config-out`)
@@ -72,23 +74,28 @@ This pattern is also handy as a **diagnostic tool**: generating config for (or i
 
 ### Caveats
 
-- Not every Fabric resource supports import. For example, `fabric_connection` does **not** in provider `1.9`. When import is unavailable, fall back to data sources (next section).
+- Most Fabric resources support import, but coverage varies by provider version. For example, `fabric_connection` import was unreliable on provider `1.9.1` and was fixed in `1.11.0` ([#729](https://github.com/microsoft/terraform-provider-fabric/issues/729)). When import is unavailable for a given resource, fall back to data sources (next section).
+- Even where import works, a successful import does **not** guarantee you can fully manage the resource afterwards. Provider-specific limits can still bite: the read path may fail to decode certain shapes, the generated `resource` block may not validate against the schema, and write-only attributes can never be reconstructed from the live resource. `fabric_connection` is a good illustration of all three — the **kind of connection matters**, and two independent limits apply:
+  - **Connectivity type.** Reading/importing a connection only succeeds when its `connectivity_type` is `ShareableCloud` or `VirtualNetworkGateway`. Any other type (`PersonalCloud`, `OnPremisesGateway`, `OnPremisesGatewayPersonal`, `Automatic`, …) fails with `unexpected connectivity type: unsupported connection classification type` — the same decoder gap described in section 2, reached through the import read path.
+  - **Credential type.** Once the read succeeds, `-generate-config-out` emits a `resource` block that must still validate against the resource schema. The managed resource only accepts `credential_type` values of `Anonymous`, `Basic`, `Key`, `KeyPair`, `ServicePrincipal`, `SharedAccessSignature`, `Windows`, `WindowsWithoutImpersonation`, or `WorkspaceIdentity`. A connection that authenticates with `OAuth2` (organizational account) is rejected with `Invalid Attribute Value Match ... got: "OAuth2"` and **cannot be managed as a resource** — it is read-only via the data source. Additionally, because connection credentials are **write-only** (`*_wo` attributes are never returned by the API), `-generate-config-out` cannot populate them and leaves required fields such as `connection_details.creation_method` blank; you must fill those in by hand before the first `apply`.
 
 ## 2. Reading existing resources via data sources
 
 Use case: you want to **read** Fabric metadata without managing it — typically for chaining (feed an existing connection ID into a new resource) or for **periodic audits** (access control on connections, tenant settings drift, etc.).
 
-[`retrieve_data.tf`](retrieve_data.tf) shows three read-only data sources:
+[`retrieve_data.tf`](retrieve_data.tf) shows five read-only data sources:
 
 - `data "fabric_connections"` — lists all connections visible to the caller. Useful to audit access on shared service connections.
 - `data "fabric_connection"` — retrieves a single connection by ID. Included as a narrower alternative when you already know the ID you care about, and as a workaround for the `fabric_connections` limitation described below.
 - `data "fabric_tenant_settings"` — exposes the current tenant settings, so you can detect changes between runs.
+- `data "fabric_lakehouse"` — reads a single lakehouse by ID (within its workspace), including its OneLake paths and SQL endpoint. Handy for chaining the lakehouse properties into other resources.
+- `data "fabric_onelake_data_access_securities"` — lists the OneLake **data access roles** defined on a lakehouse (OneLake security). Useful for auditing fine-grained access control on the item.
 
-After `terraform apply`, both data sources are queryable via the state file (`terraform state show data.fabric_connections.service_connections`, etc.) or as outputs if you wire them into one.
+After `terraform apply`, these data sources are queryable via the state file (`terraform state show data.fabric_connections.service_connections`, etc.) or as outputs if you wire them into one.
 
 > ℹ️ The `fabric` provider in [`providers.tf`](providers.tf) is configured with `preview = true` because `fabric_connections` and similar data sources currently live behind the preview flag.
 
-> ⚠️ **Known limitation on `fabric_connections` (observed on provider `1.9.1`).** The data source only decodes connections whose `connectivity_type` is `ShareableCloud` or `VirtualNetworkGateway`. If the tenant contains even a single connection of any other type (`PersonalCloud`, `OnPremisesGateway`, `OnPremisesGatewayPersonal`, `Automatic`, …), the read fails with `unexpected connectivity type: unsupported connection classification type` and no filter argument is available to skip it. Workarounds: query a specific connection by ID with the singular [`fabric_connection`](https://registry.terraform.io/providers/microsoft/fabric/latest/docs/data-sources/connection) data source, or comment out the `fabric_connections` block until the provider covers the remaining connectivity types.
+> ⚠️ **Known limitation on `fabric_connections` (observed on provider `1.11.0`).** The data source only decodes connections whose `connectivity_type` is `ShareableCloud` or `VirtualNetworkGateway`. If the tenant contains even a single connection of any other type (`PersonalCloud`, `OnPremisesGateway`, `OnPremisesGatewayPersonal`, `Automatic`, …), the read fails with `unexpected connectivity type: unsupported connection classification type` and no filter argument is available to skip it. Workarounds: query a specific connection by ID with the singular [`fabric_connection`](https://registry.terraform.io/providers/microsoft/fabric/latest/docs/data-sources/connection) data source, or comment out the `fabric_connections` block until the provider covers the remaining connectivity types.
 
 ## How to run
 
